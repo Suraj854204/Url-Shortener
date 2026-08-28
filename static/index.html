@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ROUTE — URL Shortener</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12161c;
+    --panel:#1b212a;
+    --panel-edge:#2a323f;
+    --brass:#c79a56;
+    --brass-bright:#e0b877;
+    --wire:#4fa9a0;
+    --text:#ede7d8;
+    --text-muted:#8a93a0;
+    --danger:#c76a56;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; min-height:100vh;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #1a2029 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 110%, #171c24 0%, transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .wrap{
+    max-width:720px;
+    margin:0 auto;
+    padding:56px 24px 80px;
+  }
+  header{
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin-bottom:36px; padding-bottom:20px;
+    border-bottom:1px solid var(--panel-edge);
+  }
+  .brand{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700; font-size:22px; letter-spacing:0.02em;
+    color:var(--text);
+  }
+  .brand span{ color:var(--brass); }
+  .brand-sub{
+    font-size:11px; color:var(--text-muted); letter-spacing:0.12em;
+    text-transform:uppercase; margin-top:4px;
+  }
+  .status{
+    font-size:11px; color:var(--text-muted); letter-spacing:0.08em;
+    display:flex; align-items:center; gap:8px;
+  }
+  .dot{
+    width:7px; height:7px; border-radius:50%;
+    background:var(--wire);
+    box-shadow:0 0 8px var(--wire);
+  }
+  .dot.off{ background:var(--danger); box-shadow:0 0 8px var(--danger); }
+
+  .panel{
+    background:linear-gradient(180deg, var(--panel), #171c23);
+    border:1px solid var(--panel-edge);
+    border-radius:10px;
+    padding:32px;
+    position:relative;
+    box-shadow: 0 20px 40px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+  }
+  .panel::before{
+    content:"";
+    position:absolute; inset:0;
+    border-radius:10px;
+    background-image: radial-gradient(circle, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 14px 14px;
+    pointer-events:none;
+  }
+
+  .field-label{
+    font-size:11px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--text-muted); margin-bottom:10px; display:block;
+  }
+
+  .jack-row{
+    display:flex; gap:16px; align-items:stretch;
+    position:relative;
+  }
+  .jack{
+    flex:1;
+    background:#0f1319;
+    border:1px solid var(--panel-edge);
+    border-radius:8px;
+    padding:16px 18px;
+    position:relative;
+  }
+  .jack input{
+    width:100%; background:transparent; border:none; outline:none;
+    color:var(--text); font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+  }
+  .jack input::placeholder{ color:#4b5566; }
+
+  .patch-btn{
+    background:linear-gradient(180deg, var(--brass-bright), var(--brass));
+    color:#1a1408;
+    border:none; border-radius:8px;
+    padding:0 26px;
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:13px;
+    letter-spacing:0.05em; text-transform:uppercase;
+    cursor:pointer;
+    transition:transform 0.12s ease, box-shadow 0.12s ease;
+    box-shadow:0 6px 16px -6px rgba(199,154,86,0.5);
+  }
+  .patch-btn:hover{ transform:translateY(-1px); }
+  .patch-btn:active{ transform:translateY(0); }
+  .patch-btn:disabled{ opacity:0.5; cursor:not-allowed; transform:none; }
+
+  .cable-track{
+    height:34px; position:relative; margin:6px 0 2px;
+  }
+  .cable-track svg{ width:100%; height:100%; display:block; overflow:visible; }
+  .cable-path{
+    fill:none; stroke:var(--wire); stroke-width:2;
+    filter: drop-shadow(0 0 4px rgba(79,169,160,0.6));
+    transition: stroke-dashoffset 0.65s ease;
+  }
+
+  .readout{
+    background:#0f1319;
+    border:1px solid var(--panel-edge);
+    border-radius:8px;
+    padding:18px 20px;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px;
+  }
+  .readout-code{
+    font-size:16px; color:var(--brass-bright); letter-spacing:0.02em;
+    overflow-wrap:anywhere;
+  }
+  .readout-code .muted{ color:var(--text-muted); font-size:12px; display:block; margin-bottom:4px; }
+  .copy-btn{
+    background:transparent; border:1px solid var(--panel-edge);
+    color:var(--text-muted); border-radius:6px;
+    padding:8px 14px; font-family:'IBM Plex Mono',monospace; font-size:12px;
+    cursor:pointer; white-space:nowrap;
+    transition:border-color 0.15s ease, color 0.15s ease;
+  }
+  .copy-btn:hover{ border-color:var(--wire); color:var(--wire); }
+
+  .error-msg{
+    color:var(--danger); font-size:12.5px; margin-top:10px; min-height:16px;
+  }
+
+  .log{
+    margin-top:36px;
+  }
+  .log-title{
+    font-size:11px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--text-muted); margin-bottom:12px;
+  }
+  .log-entry{
+    display:flex; justify-content:space-between; gap:16px;
+    padding:12px 0; border-bottom:1px solid var(--panel-edge);
+    font-size:12.5px;
+  }
+  .log-entry:last-child{ border-bottom:none; }
+  .log-code{ color:var(--brass); flex-shrink:0; }
+  .log-url{ color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; direction:rtl; text-align:left; }
+  .log-empty{ color:var(--text-muted); font-size:12.5px; font-style:normal; opacity:0.7; }
+
+  footer{
+    margin-top:40px; text-align:center; font-size:11px; color:var(--text-muted);
+    letter-spacing:0.04em;
+  }
+
+  @media (max-width:560px){
+    .jack-row{ flex-direction:column; }
+    .patch-btn{ padding:14px; }
+  }
+
+  :focus-visible{ outline:2px solid var(--wire); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce){
+    .cable-path.live{ animation:none; stroke-dashoffset:0; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="brand">ROUTE<span>.</span></div>
+        <div class="brand-sub">a small switchboard for long URLs</div>
+      </div>
+      <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">checking</span></div>
+    </header>
+
+    <div class="panel">
+      <label class="field-label" for="urlInput">Long address, in</label>
+      <div class="jack-row">
+        <div class="jack">
+          <input id="urlInput" type="text" placeholder="https://example.com/a/very/long/path?with=params" autocomplete="off" />
+        </div>
+        <button class="patch-btn" id="patchBtn">Patch</button>
+      </div>
+
+      <div class="cable-track"><svg viewBox="0 0 600 34" preserveAspectRatio="none">
+        <path id="cablePath" class="cable-path" d="M 10 17 C 200 17, 400 17, 590 17" />
+      </svg></div>
+
+      <label class="field-label">Short address, out</label>
+      <div class="readout">
+        <div class="readout-code" id="readoutCode">
+          <span class="muted">— nothing patched yet —</span>
+        </div>
+        <button class="copy-btn" id="copyBtn" style="display:none;">copy</button>
+      </div>
+      <div class="error-msg" id="errorMsg"></div>
+    </div>
+
+    <div class="log">
+      <div class="log-title">Recent connections (this session)</div>
+      <div id="logList"><div class="log-empty">Nothing routed yet — patch a URL above.</div></div>
+    </div>
+
+    <footer>POST /shorten · GET /{short_code} · FastAPI + PostgreSQL</footer>
+  </div>
+
+<script>
+  const urlInput = document.getElementById('urlInput');
+  const patchBtn = document.getElementById('patchBtn');
+  const cablePath = document.getElementById('cablePath');
+  const readoutCode = document.getElementById('readoutCode');
+  const copyBtn = document.getElementById('copyBtn');
+  const errorMsg = document.getElementById('errorMsg');
+  const logList = document.getElementById('logList');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+
+  const entries = [];
+
+
+  const cableLength = cablePath.getTotalLength();
+  cablePath.style.strokeDasharray = String(cableLength);
+  cablePath.style.strokeDashoffset = String(cableLength);
+
+  async function checkHealth(){
+    try{
+      const res = await fetch('/health');
+      if(res.ok){
+        statusText.textContent = 'online';
+      } else {
+        throw new Error();
+      }
+    }catch(e){
+      statusDot.classList.add('off');
+      statusText.textContent = 'offline';
+    }
+  }
+  checkHealth();
+
+  function renderLog(){
+    if(entries.length === 0){
+      logList.innerHTML = '<div class="log-empty">Nothing routed yet — patch a URL above.</div>';
+      return;
+    }
+    logList.innerHTML = entries.slice(0,6).map(e => `
+      <div class="log-entry">
+        <span class="log-code">${e.short_code}</span>
+        <span class="log-url" title="${e.original_url}">${e.original_url}</span>
+      </div>
+    `).join('');
+  }
+
+  async function patch(){
+    errorMsg.textContent = '';
+    const value = urlInput.value.trim();
+    if(!value){
+      errorMsg.textContent = 'Enter a URL first.';
+      return;
+    }
+    patchBtn.disabled = true;
+    patchBtn.textContent = 'Patching…';
+    cablePath.style.strokeDashoffset = String(cableLength);
+    void cablePath.getBoundingClientRect();
+
+    try{
+      const res = await fetch('/shorten', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ url: value })
+      });
+      const data = await res.json();
+      if(!res.ok){
+        throw new Error(data.detail || 'Could not shorten that URL.');
+      }
+      cablePath.style.strokeDashoffset = '0';
+      readoutCode.innerHTML = `<span class="muted">${data.short_url.replace(/^https?:\/\//,'')}</span>`;
+      copyBtn.style.display = 'inline-block';
+      copyBtn.onclick = () => {
+        navigator.clipboard.writeText(data.short_url);
+        copyBtn.textContent = 'copied';
+        setTimeout(()=> copyBtn.textContent = 'copy', 1200);
+      };
+      entries.unshift(data);
+      renderLog();
+    }catch(err){
+      errorMsg.textContent = err.message || 'Something went wrong.';
+    }finally{
+      patchBtn.disabled = false;
+      patchBtn.textContent = 'Patch';
+    }
+  }
+
+  patchBtn.addEventListener('click', patch);
+  urlInput.addEventListener('keydown', (e) => { if(e.key === 'Enter') patch(); });
+</script>
+</body>
+</html>
